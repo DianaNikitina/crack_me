@@ -30,13 +30,15 @@ get_password:
                 ;if al == enter -> end of entering password            
                 je password_done
                 
-                ; >>> ADDED: print asterisk <<<
+                ;put ax in stack for save value
                 push ax
+                ;ah = 02h (output char in dl on consol)
                 mov ah, 02h
+                ;dl = '*'
                 mov dl, '*'
                 int 21h
+                ;restore value ou tof stack
                 pop ax
-                ; >>> END ADDED <<<
                 
                 ;else di[i] = al
                 mov [di], al
@@ -48,13 +50,11 @@ get_password:
 password_done:
                 mov byte ptr [di], 0
                 
-                ; >>> ADDED: new line after input <<<
                 mov ah, 02h
                 mov dl, 13
                 int 21h
                 mov dl, 10
                 int 21h
-                ; >>> END ADDED <<<
 
                 ;push ax = 09h (enter phrase in dx on consol)
                 mov ah, 09h
@@ -93,19 +93,30 @@ print_done:
                 ;di = adres correct_password
                 lea di, correct_password
 
-compare:        mov al, [si]
+compare:        ;al = value si (password in stack)
+                mov al, [si]
+                ;bl = value di (input password)
                 mov bl, [di]
+                ;compare al vs bl
                 cmp al, bl
+                ;if != goto wrong_password label
                 jne wrong_password
+                ;compare al vs 0 (ending correct password)
                 cmp al, 0
+                ;if == goto true_password label
                 je true_password
+                ;si++
                 inc si
+                ;di++
                 inc di
+                ;goto compare label
                 jmp compare
                 
-wrong_password: mov ah, 09h
+wrong_password: 
+                mov ah, 09h
                 lea dx, msg_pass_denied
                 int 21h
+                ;goto exit label
                 jmp exit
 
 true_password:  mov ah, 09h
@@ -113,7 +124,8 @@ true_password:  mov ah, 09h
                 int 21h
 
 
-exit:           add sp, 20
+exit:           ;restore stack
+                add sp, 20
                 mov ax, END_CODE
                 int 21h
 
