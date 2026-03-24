@@ -1,0 +1,210 @@
+Turbo Assembler	 Version 4.1	    03/24/26 18:21:20	    Page 1
+crack.asm
+
+
+
+      1	0000			     .model tiny
+      2	0000			     .code
+      3				     org 100h
+      4
+      5	      =0082		     BEGIN_COMMAND_STR	     equ 82h
+      6	      =4C00		     END_CODE		     equ 4c00h
+      7
+      8	0100			     Start:
+      9						     ;"Enter your password: "
+     10						     ; ah = 09h, enter phrase in dx on consol
+     11	0100  B4 09				     mov ah, 09h
+     12						     ; dx = phrase
+     13	0102  BA 0186r				     lea dx, enter_phrase
+     14						     ;interrupt	dos func, watch	in reg ax
+     15	0105  CD 21				     int 21h
+     16
+     17
+     18	0107  E8 0008				     call  Get_password
+     19
+     20						     ;si = sp (stack pointer)
+     21	010A  8B F4				     mov si, sp
+     22						     ;di = adres correct_password
+     23	010C  BF 01BFr				     lea di, correct_password
+     24
+     25	010F  E8 002B				     call Compare
+     26
+     27				     ;======================================
+     28				     ;======================================
+     29	0112			     Get_password    proc
+     30
+     31						     ;allocate space in	stack (sp - stack pointer) for buffer
+     32	0112  83 EC 0A				     sub sp, 10
+     33						     ;di = top stack
+     34	0115  8B FC				     mov di, sp
+     35
+     36						     ;max 10 symbols
+     37	0117  B9 000C				     mov cx, 12
+     38
+     39
+     40	011A			     password:	     ;hiding password
+     41	011A  B4 08				     mov ah, 08h
+     42	011C  CD 21				     int 21h
+     43						     ;al compare with enter
+     44	011E  3C 0D				     cmp al, 13
+     45						     ;if al == enter ->	end of entering	password
+     46	0120  74 0D				     je	password_done
+     47						     ;put ax in	stack for save value
+     48	0122  50				     push ax
+     49						     ;ah = 02h (output char in dl on consol)
+     50	0123  B4 02				     mov ah, 02h
+     51						     ;dl = '*'
+     52	0125  B2 2A				     mov dl, '*'
+     53	0127  CD 21				     int 21h
+     54						     ;restore value ou tof stack
+     55	0129  58				     pop ax
+     56
+     57						     ;else di[i] = al
+Turbo Assembler	 Version 4.1	    03/24/26 18:21:20	    Page 2
+crack.asm
+
+
+
+     58	012A  88 05				     mov [di], al
+     59						     ;i++
+     60	012C  47				     inc di
+     61						     ;return get_password label
+     62	012D  E2 EB				     loop password
+     63
+     64	012F			     password_done:
+     65	012F  C6 05 00				     mov byte ptr [di],	0
+     66
+     67	0132  B4 02				     mov ah, 02h
+     68	0134  B2 0D				     mov dl, 13
+     69	0136  CD 21				     int 21h
+     70	0138  B2 0A				     mov dl, 10
+     71	013A  CD 21				     int 21h
+     72
+     73	013C  C3				     ret
+     74	013D					     endp
+     75				     ;======================================
+     76				     ;======================================
+     77
+     78	013D			     Compare	     proc
+     79						     ;al = value si (password in stack)
+     80	013D  8A 04				     mov al, [si]
+     81						     ;bl = value di (input password)
+     82	013F  8A 1D				     mov bl, [di]
+     83						     ;compare al vs bl
+     84	0141  3A C3				     cmp al, bl
+     85						     ;if != goto wrong_password	label
+     86	0143  75 08				     jne wrong_password
+     87						     ;compare al vs 0 (ending correct password)
+     88	0145  3C 00				     cmp al, 0
+     89						     ;if == goto true_password label
+     90	0147  74 0E				     je	true_password
+     91						     ;si++
+     92	0149  46				     inc si
+     93						     ;di++
+     94	014A  47				     inc di
+     95						     ;goto compare label
+     96	014B  EB F0				     jmp compare
+     97
+     98	014D			     wrong_password:
+     99	014D  B4 09				     mov ah, 09h
+    100	014F  BA 019Br				     lea dx, msg_pass_denied
+    101	0152  CD 21				     int 21h
+    102						     ;goto exit	label
+    103	0154  EB 08 90				     jmp exit
+    104
+    105	0157  B4 09		     true_password:  mov ah, 09h
+    106	0159  BA 01ABr				     lea dx, msg_pass_granted
+    107	015C  CD 21				     int 21h
+    108
+    109
+    110	015E			     exit:	     ;restore stack
+    111	015E  83 C4 14				     add sp, 20
+    112	0161  B8 4C00				     mov ax, END_CODE
+    113	0164  CD 21				     int 21h
+    114
+Turbo Assembler	 Version 4.1	    03/24/26 18:21:20	    Page 3
+crack.asm
+
+
+
+    115	0166  C3				     ret
+    116	0167					     endp
+    117
+    118	0167			     Secret_function proc
+    119	0167  B4 09				     mov ah, 09h
+    120	0169  BA 01C4r				     lea dx, msg_hacked
+    121	016C  CD 21				     int 21h
+    122	016E  83 C4 14				     add sp, 20
+    123	0171  B8 4C00				     mov ax, END_CODE
+    124	0174  CD 21				     int 21h
+    125
+    126	0176  C3				     ret
+    127	0177					     endp
+    128
+    129	0177  0D 0A 59 6F 75 20	65+  msg_entered		     db	13, 10,	"You entered:$"
+    130	      6E 74 65 72 65 64	3A+
+    131	      24
+    132	0186  45 6E 74 65 72 20	79+  enter_phrase		     db	"Enter your password:$"
+    133	      6F 75 72 20 70 61	73+
+    134	      73 77 6F 72 64 3A	24
+    135	019B  0D 0A 41 63 63 65	73+  msg_pass_denied		     db	13, 10,	"Access	denied$"
+    136	      73 20 64 65 6E 69	65+
+    137	      64 24
+    138	01AB  0D 0A 41 63 63 65	73+  msg_pass_granted		     db	13, 10,	"Access	granted!!!$"
+    139	      73 20 67 72 61 6E	74+
+    140	      65 64 21 21 21 24
+    141	01BF  21 54 65 61 00	     correct_password		     db	"!Tea",	0
+    142	01C4  48 61 63 6B 65 64	21+  msg_hacked			     db	"Hacked! Access	granted!!!$"
+    143	      20 41 63 63 65 73	73+
+    144	      20 67 72 61 6E 74	65+
+    145	      64 21 21 21 24
+    146
+    147				     end	     Start
+Turbo Assembler	 Version 4.1	    03/24/26 18:21:20	    Page 4
+Symbol Table
+
+
+
+
+Symbol Name			  Type	 Value
+
+??DATE				  Text	 "03/24/26"
+??FILENAME			  Text	 "crack	  "
+??TIME				  Text	 "18:21:20"
+??VERSION			  Number 040A
+@32BIT				  Text	 0
+@CODE				  Text	 DGROUP
+@CODESIZE			  Text	 0
+@CPU				  Text	 0101H
+@CURSEG				  Text	 _TEXT
+@DATA				  Text	 DGROUP
+@DATASIZE			  Text	 0
+@FILENAME			  Text	 CRACK
+@INTERFACE			  Text	 000H
+@MODEL				  Text	 1
+@STACK				  Text	 DGROUP
+@WORDSIZE			  Text	 2
+BEGIN_COMMAND_STR		  Number 0082
+COMPARE				  Near	 DGROUP:013D
+CORRECT_PASSWORD		  Byte	 DGROUP:01BF
+END_CODE			  Number 4C00
+ENTER_PHRASE			  Byte	 DGROUP:0186
+EXIT				  Near	 DGROUP:015E
+GET_PASSWORD			  Near	 DGROUP:0112
+MSG_ENTERED			  Byte	 DGROUP:0177
+MSG_HACKED			  Byte	 DGROUP:01C4
+MSG_PASS_DENIED			  Byte	 DGROUP:019B
+MSG_PASS_GRANTED		  Byte	 DGROUP:01AB
+PASSWORD			  Near	 DGROUP:011A
+PASSWORD_DONE			  Near	 DGROUP:012F
+SECRET_FUNCTION			  Near	 DGROUP:0167
+START				  Near	 DGROUP:0100
+TRUE_PASSWORD			  Near	 DGROUP:0157
+WRONG_PASSWORD			  Near	 DGROUP:014D
+
+Groups & Segments		  Bit Size Align  Combine Class
+
+DGROUP				  Group
+  _DATA				  16  0000 Word	  Public  DATA
+  _TEXT				  16  01DE Word	  Public  CODE
+
